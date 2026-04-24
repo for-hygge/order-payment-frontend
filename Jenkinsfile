@@ -4,41 +4,33 @@ pipeline {
     environment {
         IMAGE_NAME = 'order-payment-frontend'
         IMAGE_TAG = 'latest'
+        CONTAINER_NAME = 'order-payment-frontend'
     }
 
     stages {
         stage('Checkout') {
             steps {
-                echo 'Checking out source code...'
                 checkout scm
-            }
-        }
-
-        stage('Install Dependencies') {
-            steps {
-                echo 'Installing dependencies...'
-                sh 'npm install'
-            }
-        }
-
-        stage('Build Project') {
-            steps {
-                echo 'Building frontend project...'
-                sh 'npm run build'
             }
         }
 
         stage('Build Docker Image') {
             steps {
-                echo 'Building Docker image...'
                 sh "docker build -t ${IMAGE_NAME}:${IMAGE_TAG} ."
             }
         }
 
-        stage('Deploy Container (Simulated)') {
+        stage('Deploy Container') {
             steps {
-                echo 'Deploying frontend container...'
-                echo "docker run -d -p 80:80 ${IMAGE_NAME}:${IMAGE_TAG}"
+                sh """
+                docker stop ${CONTAINER_NAME} || true
+                docker rm ${CONTAINER_NAME} || true
+
+                docker run -d \
+                  --name ${CONTAINER_NAME} \
+                  -p 80:80 \
+                  ${IMAGE_NAME}:${IMAGE_TAG}
+                """
             }
         }
     }
